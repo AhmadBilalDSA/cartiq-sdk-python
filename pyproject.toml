@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cartiq"
+dynamic = ["version"]
+description = "Python client for the CartIQ market API: grounded commerce search, product, offer and market-intelligence tools."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "CartIQ" }]
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.27,<1",
+  "typing_extensions>=4.7; python_version < '3.11'",
+]
+keywords = ["cartiq", "commerce", "shopping", "ai", "agents", "product-search", "sdk", "openapi"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://www.cartiq.net"
+Source = "https://github.com/cartiq-ai/sdk-python"
+Issues = "https://github.com/cartiq-ai/sdk-python/issues"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.13",
+  "pytest>=8",
+  "ruff>=0.8",
+  "typing_extensions>=4.7",
+]
+
+[tool.hatch.version]
+path = "src/cartiq/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cartiq"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/cartiq", "spec", "scripts", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "scripts"]
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PL", "TID", "ASYNC"]
+ignore = [
+  "PLR0913",  # tool methods mirror the API's parameter lists
+  "PLR2004",  # HTTP status numbers are clearer than names
+  "PLR0911",
+  "PLR0912",
+  "PLR0915",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/cartiq/types.py" = ["E501"]
+"src/cartiq/_tools.py" = ["E501"]
+"src/cartiq/_error_codes.py" = ["E501", "RUF001"]
+"scripts/*" = ["E501"]
+"tests/*" = ["PLC0415"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["src/cartiq", "tests", "scripts", "examples"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

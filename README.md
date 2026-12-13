@@ -1,0 +1,219 @@
+# cartiq
+
+Python client for the [CartIQ](https://www.cartiq.net) market API: grounded product search,
+barcode lookup, offers, price history and market intelligence over resolved commerce catalogs.
+
+- Sync `CartIQ` and asyncio `AsyncCartIQ` clients with the same surface.
+- One typed method per tool. Results are `TypedDict`s generated from the API's OpenAPI contract
+  (`spec/openapi.json`), so editors and `mypy` know every field.
+- `CartIQError` carries the API's closed set of refusal codes, and the client retries where the
+  contract says a retry helps.
+- One runtime dependency: [httpx](https://www.python-httpx.org/). Python 3.10+.
+
+## Install
+
+```sh
+pip install cartiq
+# or
+uv add cartiq
+```
+
+## Get a key
+
+Create an API key at [www.cartiq.net](https://www.cartiq.net), then export it:
+
+```sh
+export CARTIQ_API_KEY=...
+```
+
+## Quick start
+
+```python
+from cartiq import CartIQ
+
+with CartIQ() as cartiq:  # reads CARTIQ_API_KEY; market defaults to "sg"
+    result = cartiq.search(
+        "usb-c charger 65w",
+        facets=["connector=usb-c"],
+        in_stock=True,
+        limit=5,
+    )
+    for hit in result["hits"]:
+        print(hit["sku_id"], hit["title"], hit.get("price_minor"))
+```
+
+Async:
+
+```python
+import asyncio
+from cartiq import AsyncCartIQ
+
+async def main() -> None:
+    async with AsyncCartIQ() as cartiq:
+        product = await cartiq.product("sku-123")
+        print(product["title"])
+
+asyncio.run(main())
+```
+
+Every call is `GET https://serve.cartiq.net/markets/{market}/v1/<tool>`.
+
+## Configuration
+
+```python
+cartiq = CartIQ(
+    api_key="...",                         # default: CARTIQ_API_KEY
+    market="sg",                           # default: CARTIQ_MARKET, then "sg"
+    base_url="https://serve.cartiq.net",   # default: CARTIQ_API_URL, then this
+    timeout=30.0,                          # seconds per attempt; None disables
+    max_retries=2,                         # automatic retries for retryable refusals
+    max_retry_delay=60.0,                  # never sleep longer than this before a retry
+    headers={"x-app": "my-agent"},
+    http_client=None,                      # bring your own httpx.Client (you close it)
+    on_response=lambda info: print(info.request_id, info.rate_limit),
+)
+```
+
+`with_options(timeout=..., max_retries=..., max_retry_delay=...)` returns a copy with some
+settings changed, sharing the connection pool.
+
+### Markets
+
+A client is scoped to one market (jurisdiction). `market()` returns a copy scoped to another,
+sharing the settings and connection pool:
+
+```python
+sg = CartIQ()
+us = sg.market("us")
+us.product("sku-123")  # GET /markets/us/v1/product?sku_id=sku-123
+```
+
+## Tools
+
+Required parameters are positional; optional ones are keyword-only.
+
+| method | price |
+|---|---|
+| `search(q, *, region, max_price_minor, in_stock, max_price_age_secs, facets, filters, rerank_by, limit, currency)` | 1 x catalog_read |
+| `describe()` | free |
+| `resolve(q, *, region)` | 1 x catalog_read |
+| `lookup(gtin)` | 1 x catalog_read |
+| `browse(tag, *, in_stock, max_price_minor, limit, currency)` | 1 x catalog_read |
+| `product(sku_id)` | 1 x catalog_read |
+| `offers(sku_id, *, currency)` | 1 x catalog_read |
+| `price_history(sku_id, *, days, currency)` | 3 x history_read |
+| `compare(sku_ids)` | 5 x graph_traversal |
+| `market_map(*, category, region, limit)` | 5 x graph_traversal |
+| `gaps(*, category, region, limit)` | 5 x graph_traversal |
+| `trend(*, category, region, limit)` | 5 x graph_traversal |
+| `whitespace(*, category, region, limit)` | 5 x graph_traversal |
+| `position(sku_id)` | 5 x graph_traversal |
+| `alternatives(sku_id, *, limit, currency)` | 5 x graph_traversal |
+| `why_not(merchant, url)` | 5 x graph_traversal |
+| `brand_brief(brand, *, limit)` | 5 x graph_traversal |
+| `assortment_gap(merchant, *, min_core, limit)` | 5 x graph_traversal |
+
+Prices are the metered units each operation's `x-price` documents in the spec. A refusal is never
+billed. Call `describe()` first: it is free and tells you which facets are hard (enforced) and
+which are soft (refused as filters), which columns can be filtered and sorted, and which tools
+the market serves.
+
+List parameters (`facets`, `filters`, `sku_ids`) are sent as repeated query keys:
+
+```python
+cartiq.compare(["sku-a", "sku-b", "sku-c"])
+# GET /markets/sg/v1/compare?sku_ids=sku-a&sku_ids=sku-b&sku_ids=sku-c
+```
+
+Some results are unions that say what kind of answer you got (`types.Lookup` is
+`LookupMatch | LookupRefused`). Check the distinguishing key before use:
+
+```python
+result = cartiq.lookup("0012345678905")
+if "sku_id" in result:
+    print(result["sku_id"], result["title"])
+else:
+    print("not resolved:", result["refusal"], result["candidates"])
+```
+
+Every tool method also takes `request_options={"request_id": ..., "timeout": ...,
+"max_retries": ...}`. A `request_id` is sent as `x-request-id`, so your logs and the API's
+agree. `request(tool, params)` calls any tool by name, for tools newer than this SDK.
+
+## Errors
+
+Every refusal raises `CartIQError`:
+
+```python
+from cartiq import CartIQError
+
+try:
+    cartiq.product("nope")
+except CartIQError as e:
+    e.code         # "not_in_epoch", "invalid_key", "rate_limited", ...
+    e.status       # 404
+    e.retry        # "never" | "after_header" | "backoff" | "after_publication"
+    e.request_id   # x-request-id: quote it when reporting a problem
+    e.retry_after  # seconds, when the response carried retry-after
+    e.message      # a sentence for a person; its wording may change
+```
+
+Branch on `code`. The full table, with each code's status, retry hint and meaning, is
+`cartiq.ERROR_CODES`.
+
+The SDK adds three codes of its own, with `status` `0` when no response arrived:
+`connection_error`, `client_timeout`, and `unexpected_response` (a response that is not the API's
+`{code, error}` shape, such as a proxy's HTML error page).
+
+### Retries
+
+| hint | what the client does |
+|---|---|
+| `backoff` | retries up to `max_retries` times with exponential backoff and jitter (0.5 s, 1 s, 2 s, ... capped at 8 s) |
+| `after_header` | waits for `retry-after`, then retries; if that wait exceeds `max_retry_delay` it raises at once with `retry_after` set |
+| `never` | raises at once |
+| `after_publication` | raises at once: the market does not serve this tool yet |
+
+Connection failures and client timeouts are retried like `backoff`. All tools are read-only `GET`
+requests, so a retry is safe.
+
+### Market readiness
+
+A market whose catalog is still loading answers `503 jurisdiction_not_ready` (a `backoff` code).
+The client retries it `max_retries` times and then raises, so check for that code if you call a
+market that may not be live yet.
+
+## Rate limits and request ids
+
+Every response carries `x-request-id` and, on success, `x-ratelimit-limit` and
+`x-ratelimit-remaining`. Limits are per serving replica. Read them with `on_response`:
+
+```python
+from cartiq import CartIQ, ResponseInfo
+
+def watch(info: ResponseInfo) -> None:
+    if info.rate_limit and info.rate_limit.remaining < 5:
+        print("slow down", info.tool, info.rate_limit)
+
+cartiq = CartIQ(on_response=watch)
+```
+
+## Development
+
+```sh
+uv sync                              # creates .venv
+uv run python scripts/generate.py    # regenerate types.py, _tools.py, _error_codes.py
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest
+uv build
+```
+
+`spec/openapi.json` is a vendored copy of the API contract. To update it, replace the file and
+run the generator; the test suite fails if a tool path in the spec has no client method, and CI
+fails if the generated modules are stale.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
