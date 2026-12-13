@@ -31,8 +31,8 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://www.cartiq.net"
-Source = "https://github.com/cartiq-ai/sdk-python"
-Issues = "https://github.com/cartiq-ai/sdk-python/issues"
+Source = "https://github.com/cartiq-ai/cartiq-sdk-python"
+Issues = "https://github.com/cartiq-ai/cartiq-sdk-python/issues"
 
 [dependency-groups]
 dev = [
