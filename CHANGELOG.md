@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `CartIQ` and `AsyncCartIQ` have a readable `repr` that never includes the API key (#31).
+- `AsyncCartIQ` awaits an async `on_response` hook instead of silently dropping it (#26).
 - CrewAI: `cartiq_crewai_tools()`, one CrewAI tool per CartIQ tool (#19).
 
 - `ResponseInfo.elapsed` gives each attempt's duration in seconds (#28).
