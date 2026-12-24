@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `with_options()` accepts `headers` and `on_response` (#29).
+
 - LangChain and ADK tool errors include `retry`, `retry_after` and `request_id` (#30).
 
 - A negative `max_retry_delay` raises `ValueError` when the client is created instead of crashing on the first retry (#25).
