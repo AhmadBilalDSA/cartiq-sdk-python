@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A negative `max_retry_delay` raises `ValueError` when the client is created instead of crashing on the first retry (#25).
 - An invalid `request_id` raises `ValueError` before the request is sent (#27).
 - LangChain: `cartiq_langchain_tools()`, one `langchain-core` `StructuredTool` per CartIQ tool with sync/async support, generated schemas, and a runnable agent example (#3).
 - Google ADK: `cartiq_adk_tools()`, one ADK function tool per CartIQ tool, and docs for the MCP route (#20).

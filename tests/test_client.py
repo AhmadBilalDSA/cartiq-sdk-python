@@ -176,6 +176,23 @@ def test_with_options_keeps_unspecified_settings() -> None:
     assert c.with_options(timeout=None)._config.timeout is None
 
 
+def test_negative_max_retry_delay_raises_at_construction() -> None:
+    with pytest.raises(ValueError, match="max_retry_delay must be >= 0"):
+        CartIQ(max_retry_delay=-1)
+    with pytest.raises(ValueError, match="max_retry_delay must be >= 0"):
+        AsyncCartIQ(max_retry_delay=-1)
+    with pytest.raises(ValueError, match="max_retry_delay must be >= 0"):
+        CartIQ().with_options(max_retry_delay=-0.5)
+    with pytest.raises(ValueError, match="max_retry_delay must be >= 0"):
+        AsyncCartIQ().with_options(max_retry_delay=-0.5)
+
+
+def test_zero_max_retry_delay_is_accepted() -> None:
+    c = CartIQ(max_retry_delay=0)
+    assert c._config.max_retry_delay == 0
+    assert c.with_options(max_retry_delay=0)._config.max_retry_delay == 0
+
+
 def test_close_only_closes_an_owned_client() -> None:
     shared = httpx.Client(transport=httpx.MockTransport(Recorder()))
     with CartIQ(http_client=shared):

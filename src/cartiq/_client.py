@@ -75,6 +75,11 @@ def _env(name: str) -> str | None:
     return value or None
 
 
+def _check_max_retry_delay(value: float) -> None:
+    if value < 0:
+        raise ValueError("max_retry_delay must be >= 0")
+
+
 def _config(
     *,
     api_key: str | None,
@@ -86,6 +91,7 @@ def _config(
     headers: Mapping[str, str] | None,
     on_response: Callable[[ResponseInfo], None] | None,
 ) -> _Config:
+    _check_max_retry_delay(max_retry_delay)
     return _Config(
         api_key=api_key if api_key is not None else _env("CARTIQ_API_KEY"),
         market=market or _env("CARTIQ_MARKET") or DEFAULT_MARKET,
@@ -300,6 +306,8 @@ class CartIQ(_Base, SyncTools):
         Arguments left out keep their current value; ``timeout=None`` disables the timeout.
         """
         c = self._config
+        if max_retry_delay is not None:
+            _check_max_retry_delay(max_retry_delay)
         return self._from(
             replace(
                 c,
@@ -430,6 +438,8 @@ class AsyncCartIQ(_Base, AsyncTools):
         Arguments left out keep their current value; ``timeout=None`` disables the timeout.
         """
         c = self._config
+        if max_retry_delay is not None:
+            _check_max_retry_delay(max_retry_delay)
         return self._from(
             replace(
                 c,
