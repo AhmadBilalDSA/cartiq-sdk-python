@@ -75,6 +75,21 @@ def test_request_id_and_extra_headers() -> None:
     assert rec.last.headers["x-app"] == "demo"
 
 
+@pytest.mark.parametrize("request_id", ["abc-123_x.y", "a" * 64])
+def test_valid_request_ids_are_sent(request_id: str) -> None:
+    rec = Recorder()
+    make(rec).describe(request_options={"request_id": request_id})
+    assert rec.last.headers["x-request-id"] == request_id
+
+
+@pytest.mark.parametrize("request_id", ["", "has space", "a\nb", "a" * 65])
+def test_invalid_request_ids_raise_before_request(request_id: str) -> None:
+    rec = Recorder()
+    with pytest.raises(ValueError, match="request_id must be 1-64 characters"):
+        make(rec).describe(request_options={"request_id": request_id})
+    assert rec.requests == []
+
+
 def test_base_url_trailing_slash_and_market_encoding() -> None:
     rec = Recorder()
     make(rec, base_url=BASE + "/", market="a/b").describe()

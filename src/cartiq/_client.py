@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import random
+import re
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -27,6 +28,7 @@ DEFAULT_MAX_RETRY_DELAY = 60.0
 
 _BACKOFF_BASE = 0.5
 _BACKOFF_CAP = 8.0
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 # Indirections so tests can replace the waits.
 _sleep: Callable[[float], None] = time.sleep
@@ -138,7 +140,10 @@ class _Base:
         if self._config.api_key:
             headers["authorization"] = f"Bearer {self._config.api_key}"
         if "request_id" in options:
-            headers["x-request-id"] = options["request_id"]
+            request_id = options["request_id"]
+            if not isinstance(request_id, str) or not _REQUEST_ID_RE.fullmatch(request_id):
+                raise ValueError("request_id must be 1-64 characters from A-Z a-z 0-9 - _ .")
+            headers["x-request-id"] = request_id
         return headers
 
     def _timeout(self, options: RequestOptions) -> float | None:
