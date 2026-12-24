@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `ResponseInfo.elapsed` gives each attempt's duration in seconds (#28).
+
 - `with_options()` accepts `headers` and `on_response` (#29).
 
 - LangChain and ADK tool errors include `retry`, `retry_after` and `request_id` (#30).
