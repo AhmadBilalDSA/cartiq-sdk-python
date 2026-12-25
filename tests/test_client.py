@@ -131,6 +131,22 @@ def test_repr_without_api_key() -> None:
         c.close()
 
 
+def test_repr_omits_userinfo_query_and_fragment_from_base_url() -> None:
+    c = CartIQ(
+        base_url="https://user:pass@api.example.com/v1?token=secret#frag",
+    )
+    try:
+        text = repr(c)
+    finally:
+        c.close()
+    assert "base_url='https://api.example.com/v1'" in text
+    assert "user" not in text
+    assert "pass" not in text
+    assert "token" not in text
+    assert "secret" not in text
+    assert "frag" not in text
+
+
 def test_async_repr_uses_class_name_and_redacts_api_key() -> None:
     async def run() -> None:
         c = AsyncCartIQ("sk-secret-123", market="sg")
