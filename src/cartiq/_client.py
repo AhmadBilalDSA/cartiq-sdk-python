@@ -154,6 +154,14 @@ class _Base:
         """The API origin this client calls."""
         return self._config.base_url
 
+    def __repr__(self) -> str:
+        c = self._config
+        return (
+            f"{type(self).__name__}(market={c.market!r}, base_url={c.base_url!r}, "
+            f"timeout={c.timeout!r}, max_retries={c.max_retries!r}, "
+            f"api_key={'set' if c.api_key else 'unset'})"
+        )
+
     def _url(self, tool: str) -> str:
         market = quote(self._config.market, safe="")
         return f"{self._config.base_url}/markets/{market}/v1/{quote(tool, safe='')}"
