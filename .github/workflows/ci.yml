@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
@@ -31,7 +31,7 @@ jobs:
       - run: uv run pytest
       - run: uv build
       - name: Generated code is up to date
-        if: matrix.python == '3.13'
+        if: matrix.python == '3.14'
         run: |
           uv run python scripts/generate.py
           git diff --exit-code -- src/cartiq
