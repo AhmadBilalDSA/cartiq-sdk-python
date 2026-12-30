@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The core SDK is now tested and classified for Python 3.14 (#5).
 - `CartIQ` and `AsyncCartIQ` have a readable `repr` that never includes the API key (#31).
 - CrewAI: `cartiq_crewai_tools()`, one CrewAI tool per CartIQ tool (#19).
 
