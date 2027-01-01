@@ -417,9 +417,9 @@ locally:
 
 ```sh
 uv export --locked --no-hashes --format requirements-txt --no-dev > /tmp/requirements-runtime.txt
-uvx pip-audit -r /tmp/requirements-runtime.txt
+uvx pip-audit==2.9.0 -r /tmp/requirements-runtime.txt
 uv export --locked --no-hashes --format requirements-txt --only-dev > /tmp/requirements-dev.txt
-uvx pip-audit -r /tmp/requirements-dev.txt
+uvx pip-audit==2.9.0 -r /tmp/requirements-dev.txt
 ```
 
 ## Releasing

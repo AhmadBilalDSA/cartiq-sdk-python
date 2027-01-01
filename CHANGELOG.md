@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI audits the locked runtime and dev dependencies with pip-audit, on every pull request and weekly (#12).
 - `CartIQ` and `AsyncCartIQ` have a readable `repr` that never includes the API key (#31).
 - CrewAI: `cartiq_crewai_tools()`, one CrewAI tool per CartIQ tool (#19).
 

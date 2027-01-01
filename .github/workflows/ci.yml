@@ -52,6 +52,6 @@ jobs:
       - name: Export dev requirements
         run: uv export --locked --no-hashes --format requirements-txt --only-dev > requirements-dev.txt
       - name: Audit runtime dependencies
-        run: uvx pip-audit -r requirements-runtime.txt
+        run: uvx pip-audit==2.9.0 -r requirements-runtime.txt
       - name: Audit dev dependencies
-        run: uvx pip-audit -r requirements-dev.txt
+        run: uvx pip-audit==2.9.0 -r requirements-dev.txt
