@@ -3,7 +3,9 @@
 ## Unreleased
 
 - CI audits the locked runtime and dev dependencies with pip-audit, on every pull request and weekly (#12).
+- The core SDK is now tested and classified for Python 3.14 (#5).
 - `CartIQ` and `AsyncCartIQ` have a readable `repr` that never includes the API key (#31).
+- `AsyncCartIQ` awaits an async `on_response` hook instead of silently dropping it (#26).
 - CrewAI: `cartiq_crewai_tools()`, one CrewAI tool per CartIQ tool (#19).
 
 - `ResponseInfo.elapsed` gives each attempt's duration in seconds (#28).
